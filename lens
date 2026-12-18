@@ -1,0 +1,9 @@
+#!/bin/bash
+# Start Lens: Claude Code with the Lens channel, approvals going to your phone/glasses.
+set -e
+DIR="$(cd "$(dirname "$0")" && pwd)"
+command -v bun >/dev/null || { echo "Installing Bun..."; brew install oven-sh/bun/bun; }
+command -v claude >/dev/null || { echo "Claude Code not found. Install: npm install -g @anthropic-ai/claude-code"; exit 1; }
+[ -d "$DIR/bridge/node_modules" ] || (cd "$DIR/bridge" && bun install --frozen-lockfile)
+cd "$DIR/workspace"
+exec claude --dangerously-load-development-channels server:lens "$@"

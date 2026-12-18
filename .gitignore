@@ -1,0 +1,7 @@
+node_modules/
+ios/ClaudeVision.xcodeproj/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+.env
+ios/*.xcodeproj/
