@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "lens": { "command": "bun", "args": ["../bridge/server.ts"] }
+  }
+}
