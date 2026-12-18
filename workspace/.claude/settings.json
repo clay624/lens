@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "defaultMode": "default",
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "mcp__lens",
+      "Read(~/.lens/inbox/**)",
+      "Read(~/Documents/Lens Notes/**)",
+      "WebSearch"
+    ],
+    "deny": [
+      "Read(~/.lens/devices.json)",
+      "Read(~/.lens/key.pem)",
+      "Read(~/.lens/.env)",
+      "Read(~/.ssh/**)",
+      "Read(**/.env)",
+      "Bash(rm -rf:*)",
+      "Bash(sudo:*)",
+      "Bash(security:*)",
+      "Bash(osascript:*)"
+    ]
+  }
+}
