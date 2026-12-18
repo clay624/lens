@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lens</title>
+<style>
+  :root { --bg:#0b0b0c; --glass:rgba(255,255,255,.055); --line:rgba(255,255,255,.09); --text:#f4f4f5; --dim:#8a8a93; --accent:#f05f2a; --ok:#34d399; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:radial-gradient(1200px 600px at 80% -10%, rgba(240,95,42,.18), transparent 60%), var(--bg); color:var(--text);
+         font:15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif; min-height:100vh; padding:32px 20px 60px; }
+  .wrap { max-width:880px; margin:0 auto; display:grid; gap:16px; }
+  header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  h1 { font-size:28px; letter-spacing:-.02em; font-weight:650; }
+  .pill { display:inline-flex; gap:8px; align-items:center; padding:7px 12px; border-radius:99px; background:var(--glass); border:1px solid var(--line); color:var(--dim); font-size:13px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#52525b; }
+  .dot.on { background:var(--ok); box-shadow:0 0 12px var(--ok); }
+  .card { background:var(--glass); border:1px solid var(--line); border-radius:20px; padding:22px; backdrop-filter:blur(24px); -webkit-backdrop-filter:blur(24px); }
+  .label { color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:12px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:720px){ .grid2 { grid-template-columns:1fr; } }
+  button { font:inherit; cursor:pointer; border:0; border-radius:12px; padding:11px 16px; background:rgba(255,255,255,.08); color:var(--text); transition:.15s; }
+  button:hover { background:rgba(255,255,255,.14); }
+  button.primary { background:var(--accent); color:#fff; font-weight:600; }
+  button.primary:hover { filter:brightness(1.08); }
+  button.small { padding:6px 10px; font-size:13px; border-radius:9px; }
+  .pair { display:flex; gap:22px; align-items:center; }
+  .qr { width:180px; height:180px; background:#fff; border-radius:14px; padding:8px; display:none; }
+  .qr svg { width:100%; height:100%; }
+  .code { font:600 30px/1 ui-monospace, "SF Mono", monospace; letter-spacing:.12em; display:none; }
+  .muted { color:var(--dim); font-size:13px; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-top:1px solid var(--line); gap:10px; }
+  .row:first-of-type { border-top:0; }
+  .approval { border:1px solid rgba(240,95,42,.5); background:rgba(240,95,42,.08); border-radius:14px; padding:14px; margin-top:8px; }
+  .approval b { display:block; margin-bottom:4px; }
+  .actions { display:flex; gap:8px; margin-top:10px; }
+  .feed { max-height:320px; overflow:auto; font-size:13px; }
+  .feed .row { padding:7px 0; }
+  .tag { font:12px ui-monospace, monospace; color:var(--dim); min-width:120px; }
+  input { font:inherit; width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:rgba(0,0,0,.3); color:var(--text); }
+  [title] { cursor:help; }
+  .empty { color:var(--dim); font-size:14px; }
+  .chip { padding:7px 12px; border-radius:99px; background:var(--glass); border:1px solid var(--line); font-size:13px; color:var(--dim); }
+  .chip.red { background:rgba(239,68,68,.18); border-color:rgba(239,68,68,.5); color:#fca5a5; }
+  .chip.on { background:rgba(240,95,42,.15); border-color:rgba(240,95,42,.5); color:#fdba74; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Lens</h1>
+    <span class="pill" id="status"><span class="dot" id="dot"></span><span id="statusText">No phone connected</span></span>
+  </header>
+
+  <div id="live" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+
+  <div class="card" id="approvalsCard" style="display:none">
+    <div class="label">Waiting for your OK</div>
+    <div id="approvals"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">Pair a phone</div>
+    <div class="pair">
+      <div class="qr" id="qr"></div>
+      <div>
+        <div class="code" id="code"></div>
+        <p class="muted" id="pairHint" style="margin:10px 0 14px">Scan with your iPhone camera. Code works once, for 5 minutes.</p>
+        <button class="primary" id="pairBtn">Show pairing code</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="label">Paired phones</div>
+      <div id="devices"></div>
+    </div>
+    <div class="card">
+      <div class="label" title="ElevenLabs sounds more natural. Apple voice is free and stays on the phone.">Voice</div>
+      <p id="voice" style="margin-bottom:12px"></p>
+      <input id="voiceKey" type="password" placeholder="ElevenLabs key (optional)" autocomplete="off">
+      <div class="actions"><button class="small" id="voiceSave">Save</button><button class="small" id="voiceClear">Use Apple voice</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">Activity</div>
+    <div class="feed" id="feed"></div>
+  </div>
+
+  <p class="muted" style="text-align:center" id="fp" title="Your phone checks this fingerprint every time it connects, so nobody can pretend to be this Mac."></p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id)
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const post = (path, body) => fetch(path, { method:'POST', headers:{ 'content-type':'application/json', 'x-lens':'1' }, body: JSON.stringify(body || {}) }).then(r => r.json())
+const time = ts => new Date(ts).toLocaleTimeString([], { hour:'numeric', minute:'2-digit', second:'2-digit' })
+const words = {
+  message:'You said', reply:'Claude said', approval_requested:'Asked to', verdict:'You answered', verdict_ignored:'Old answer ignored',
+  paired:'Phone paired', pair_failed:'Wrong pairing code', pair_code_created:'Pairing code shown', revoked:'Phone removed',
+  connected:'Phone connected', remembered:'Remembered', walkthrough_saved:'Walkthrough report saved', shoot_saved:'Best takes saved',
+  camera_paused:'Camera turned off', camera_resumed:'Camera back on', meeting_on:'Meeting notes started', meeting_off:'Meeting notes stopped', disconnected:'Phone disconnected', auth_failed:'Blocked a connection', bridge_started:'Lens started', voice_changed:'Voice changed',
+}
+
+function render(s) {
+  const on = s.phonesOnline.length > 0
+  $('dot').className = 'dot' + (on ? ' on' : '')
+  $('statusText').textContent = on ? s.phonesOnline.join(', ') + ' connected' : 'No phone connected'
+  $('fp').textContent = 'Security fingerprint ' + s.fingerprint.slice(0, 8) + ' ' + s.fingerprint.slice(8, 16)
+  $('voice').textContent = s.voice
+  const f = s.features || {}
+  $('live').innerHTML = [
+    f.cameraPaused ? '<span class="chip red" title="No camera frames are accepted while paused">Camera off</span>' : '<span class="chip">Camera on</span>',
+    f.meetingOn ? '<span class="chip red" title="Speech is saved as text notes. No audio is kept.">Meeting notes on</span>' : '',
+    f.shoot ? `<span class="chip on">Shoot: ${esc(f.shoot)}</span>` : '',
+    f.walkthrough ? `<span class="chip on">Walkthrough: ${esc(f.walkthrough)}</span>` : '',
+    `<span class="chip" title="${esc(f.notesDir || '')}">Notes: Documents / Lens Notes</span>`,
+  ].join('')
+
+  $('devices').innerHTML = s.devices.length ? s.devices.map(d => `
+    <div class="row"><div><div>${esc(d.name)}</div><div class="muted">Paired ${new Date(d.pairedAt).toLocaleDateString()}</div></div>
+    <button class="small" data-revoke="${esc(d.id)}" title="This phone loses access right away">Remove</button></div>`).join('')
+    : '<p class="empty">None yet</p>'
+
+  $('approvalsCard').style.display = s.pendingApprovals.length ? '' : 'none'
+  $('approvals').innerHTML = s.pendingApprovals.map(a => `
+    <div class="approval"><b>${esc(a.tool)}</b><span class="muted">${esc(a.description)}</span>
+    <div class="actions"><button class="primary small" data-v="allow" data-id="${esc(a.id)}">Approve</button>
+    <button class="small" data-v="deny" data-id="${esc(a.id)}">Deny</button></div></div>`).join('')
+
+  $('feed').innerHTML = s.activity.length ? s.activity.map(a => `
+    <div class="row"><span class="tag">${time(a.ts)}</span><span style="flex:1">${esc(words[a.event] || a.event)}${a.text ? ': ' + esc(a.text) : a.tool ? ': ' + esc(a.tool) + ' ' + esc(a.description || '') : a.behavior ? ': ' + esc(a.behavior) : a.device ? ' (' + esc(a.device) + ')' : ''}</span></div>`).join('')
+    : '<p class="empty">Nothing yet</p>'
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target
+  if (t.dataset.revoke && confirm('Remove this phone? It will need to pair again.')) await post('/api/revoke', { id: t.dataset.revoke })
+  if (t.dataset.v) await post('/api/verdict', { request_id: t.dataset.id, behavior: t.dataset.v })
+})
+
+let timer
+$('pairBtn').onclick = async () => {
+  const r = await post('/api/pair')
+  $('qr').innerHTML = r.svg; $('qr').style.display = 'block'
+  $('code').textContent = r.code.slice(0, 4) + ' ' + r.code.slice(4); $('code').style.display = 'block'
+  $('pairBtn').textContent = 'New code'
+  let left = r.expiresInSec
+  clearInterval(timer)
+  timer = setInterval(() => {
+    left--
+    $('pairHint').textContent = left > 0 ? `Scan with your iPhone camera. Expires in ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}.` : 'Code expired.'
+    if (left <= 0) { clearInterval(timer); $('qr').style.display = 'none'; $('code').style.display = 'none' }
+  }, 1000)
+}
+$('voiceSave').onclick = async () => { const r = await post('/api/voice', { key: $('voiceKey').value }); $('voiceKey').value = ''; if (r.error) alert(r.error) }
+$('voiceClear').onclick = () => post('/api/voice', { key: '' })
+
+const es = new EventSource('/api/events')
+es.onmessage = e => render(JSON.parse(e.data))
+</script>
+</body>
+</html>
